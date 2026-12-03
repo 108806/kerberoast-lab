@@ -1,0 +1,57 @@
+name: kerberoast-lab
+
+# Disposable, isolated lab. No ports are published to the host and no real
+# credentials are used. Everything lives on this private bridge network.
+services:
+  dc:
+    build: ./dc
+    hostname: dc01
+    privileged: true
+    environment:
+      DC_IP: 172.28.0.10
+      DOMAIN: LAB
+      REALM: LAB.LOCAL
+      ADMIN_PASS: "AdminPass123!"
+      SERVICE_PASS: "Summer2024!"
+      USER_PASS: "Welcome123!"
+    networks:
+      labnet:
+        ipv4_address: 172.28.0.10
+    volumes:
+      - dc-data:/var/lib/samba
+      - dc-etc:/etc/samba
+      - capture:/capture
+
+  attacker:
+    build: ./attacker
+    hostname: attacker
+    depends_on:
+      - dc
+    environment:
+      DC_IP: 172.28.0.10
+      DOMAIN: LAB.LOCAL
+      DOMAIN_USER: alice
+      USER_PASS: "Welcome123!"
+    networks:
+      labnet:
+        ipv4_address: 172.28.0.20
+    volumes:
+      - ./out:/work/out
+      - ./wordlist.txt:/work/wordlist.txt:ro
+      - capture:/capture:ro
+    dns:
+      - 172.28.0.10
+    dns_search:
+      - lab.local
+
+networks:
+  labnet:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
+
+volumes:
+  dc-data:
+  dc-etc:
+  capture:

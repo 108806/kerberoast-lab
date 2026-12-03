@@ -1,0 +1,20 @@
+// Splunk SPL: Kerberoasting-shaped activity on a Windows DC.
+// Requires Audit Kerberos Service Ticket Operations (Success/Failure) to be enabled.
+// The Samba DC in this lab does not emit 4769; this is what you would write against
+// a real Windows DC after using the lab to learn the shape of the traffic.
+
+index=wineventlog source="WinEventLog:Security" EventCode=4769
+    Ticket_Encryption_Type=0x17
+    Service_Name!="*$" Service_Name!="krbtgt"
+| stats dc(Service_Name) AS spn_count
+        values(Service_Name) AS services
+  BY Account_Name, Client_Address
+| where spn_count > 3
+| sort - spn_count
+
+// Notes:
+//   0x17 = RC4. Modern Windows defaults to AES (0x12 / 0x13); RC4 from a user
+//          account is a strong signal of tooling that asks for a crackable ticket.
+//   dc(Service_Name) > 3 = one account sweeping many distinct SPNs rather than
+//          a user reaching one or two services normally.
+//   Account_Name + Client_Address are the pivot points for the investigation.

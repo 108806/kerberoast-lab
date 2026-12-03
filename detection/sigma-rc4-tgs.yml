@@ -1,0 +1,29 @@
+title: Kerberoasting - RC4 Service Ticket Request by User Account
+id: 7f3c9a10-5b8e-4f2a-9d61-1c0a2b3d4e5f
+status: experimental
+description: >
+  Detects a request for an RC4-encrypted (etype 23 / 0x17) Kerberos service
+  ticket for a non-machine account. A single event is weak on its own; correlate
+  by Account_Name and Client_Address across multiple distinct ServiceName values
+  (see 4769-kerberoast.spl) to find the sweeping pattern.
+author: lab-example
+date: 2026-11-28
+tags:
+  - attack.credential-access
+  - attack.t1558.003
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4769
+    TicketEncryptionType: '0x17'
+  filter_machine:
+    ServiceName|endswith: '$'
+  filter_krbtgt:
+    ServiceName: 'krbtgt'
+  condition: selection and not filter_machine and not filter_krbtgt
+falsepositives:
+  - Legacy services configured to use RC4 only
+  - Older domain functional levels or third-party Kerberos implementations
+level: medium
